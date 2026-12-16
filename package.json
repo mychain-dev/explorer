@@ -1,0 +1,58 @@
+{
+  "name": "@mychain/nano-explorer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts && bun reference.ts build",
+    "test": "bun test ./checkpoint.test.ts && bun test ./test/history.test.ts && bun test ./test/route.test.ts && bun test ./test/source.test.ts",
+    "dev": "bun run build && bun reference.ts serve"
+  },
+  "dependencies": {
+    "@mychain/contracts": "file:../.packages-95RkKQ/mychain-contracts-0.5.2.tgz",
+    "@mychain/projections": "file:../.packages-95RkKQ/mychain-projections-0.5.2.tgz",
+    "@mychain/protocol": "file:../.packages-95RkKQ/mychain-protocol-0.5.2.tgz",
+    "@mychain/sdk": "file:../.packages-95RkKQ/mychain-sdk-0.5.2.tgz",
+    "@mychain/signer": "file:../.packages-95RkKQ/mychain-signer-0.5.2.tgz",
+    "@mychain/store": "file:../.packages-95RkKQ/mychain-store-0.5.2.tgz",
+    "@mychain/wallet": "file:../.packages-95RkKQ/mychain-wallet-0.5.2.tgz",
+    "viem": "^2.58.1",
+    "@pritzlaff/nano-core": "0.6.0",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@mychain/bundle": "file:../.packages-95RkKQ/mychain-bundle-0.5.2.tgz",
+    "playwright": "1.65.1",
+    "@pritzlaff/nano-app": "0.6.0"
+  },
+  "overrides": {
+    "@mychain/stream": "file:../.packages-95RkKQ/mychain-stream-0.5.2.tgz",
+    "@mychain/projections": "file:../.packages-95RkKQ/mychain-projections-0.5.2.tgz",
+    "@mychain/http": "file:../.packages-95RkKQ/mychain-http-0.5.2.tgz",
+    "@mychain/contracts": "file:../.packages-95RkKQ/mychain-contracts-0.5.2.tgz",
+    "@mychain/store": "file:../.packages-95RkKQ/mychain-store-0.5.2.tgz",
+    "@mychain/compile": "file:../.packages-95RkKQ/mychain-compile-0.5.2.tgz",
+    "@mychain/signer": "file:../.packages-95RkKQ/mychain-signer-0.5.2.tgz",
+    "@mychain/evm": "file:../.packages-95RkKQ/mychain-evm-0.5.2.tgz",
+    "@mychain/protocol": "file:../.packages-95RkKQ/mychain-protocol-0.5.2.tgz",
+    "@mychain/daisy": "file:../.packages-95RkKQ/mychain-daisy-0.5.2.tgz",
+    "@mychain/keygroup": "file:../.packages-95RkKQ/mychain-keygroup-0.5.2.tgz",
+    "@mychain/profile": "file:../.packages-95RkKQ/mychain-profile-0.5.2.tgz",
+    "@mychain/contacts": "file:../.packages-95RkKQ/mychain-contacts-0.5.2.tgz",
+    "@mychain/bundle": "file:../.packages-95RkKQ/mychain-bundle-0.5.2.tgz",
+    "@mychain/auth": "file:../.packages-95RkKQ/mychain-auth-0.5.2.tgz",
+    "@mychain/chain": "file:../.packages-95RkKQ/mychain-chain-0.5.2.tgz",
+    "@mychain/sync": "file:../.packages-95RkKQ/mychain-sync-0.5.2.tgz",
+    "@mychain/wallet": "file:../.packages-95RkKQ/mychain-wallet-0.5.2.tgz",
+    "@mychain/sdk": "file:../.packages-95RkKQ/mychain-sdk-0.5.2.tgz",
+    "@mychain/bun": "file:../.packages-95RkKQ/mychain-bun-0.5.2.tgz",
+    "@mychain/cloud": "file:../.packages-95RkKQ/mychain-cloud-0.5.2.tgz",
+    "@mychain/browser": "file:../.packages-95RkKQ/mychain-browser-0.5.2.tgz",
+    "@mychain/d8a": "file:../.packages-95RkKQ/mychain-d8a-0.5.2.tgz"
+  },
+  "version": "0.1.0",
+  "mychainVersion": "0.5.2",
+  "nanoModule": "mychain.explorer",
+  "description": "Watch blocks arrive, inspect contract tables and pin a past block to see what changed.",
+  "repository": "https://github.com/mychain-dev/explorer",
+  "homepage": "https://mychain-dev.github.io/explorer/"
+}
