@@ -1,4 +1,4 @@
-import { buildProvider } from './build-provider'
+import { buildProvider } from '@mychain/dapp/build'
 import { join, resolve, sep } from 'node:path'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'

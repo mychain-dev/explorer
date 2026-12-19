@@ -27,11 +27,9 @@ test('Actions imports the published view in Nano without forwarding app state', 
     page.setDefaultTimeout(10_000)
     await page.goto(base + '?private=test#secret')
     const deployment = await Bun.file('dist/nano.json').json()
-    const [pod] = Object.keys(deployment.pods)
-    const tag = { head: 'mychain-checkpoint', book: 'mychain-contacts', graph: 'mychain-network-tree' }[pod!]
-    if (!tag) throw Error('Missing expected view')
-    if (pod === 'graph') await page.locator('network-tree').getByText('Alice').click()
-    if (pod === 'book') await page.locator('mychain-contacts li').first().waitFor()
+    const pods = Object.keys(deployment.pods)
+    const pod = pods[0]
+    if (pod === 'book' || pod === 'graph') await page.locator('.sidebar').getByText('Alice').click()
     if (pod === 'head') await page.locator('#portLabel', { hasText: 'Disconnected' }).waitFor()
     await page.locator('.nano-actions summary').click()
     const link = page.locator('#open-nano')
@@ -47,10 +45,14 @@ test('Actions imports the published view in Nano without forwarding app state', 
     expect(await dialog.getByRole('radio', { name: /^Sandboxed/ }).isChecked()).toBe(true)
     await dialog.getByRole('button', { name: 'Import', exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
-    await page.locator('workspace-dock#workspace nano-explorer').getByText(pod!, { exact: true }).first().dblclick()
-    const component = page.frameLocator('#nano-sandbox-layer iframe:visible').first().locator(tag)
-    if (pod === 'book') await component.getByRole('searchbox').waitFor()
-    else await component.getByText(pod === 'graph' ? 'Hierarchy · 0' : 'Waiting for a checkpoint').waitFor()
+    for (const name of pods) {
+      const tag = { head: 'mychain-checkpoint', book: 'mychain-contacts', graph: 'mychain-contact-graph' }[name]
+      if (!tag) throw Error('Missing expected view')
+      await page.locator('workspace-dock#workspace nano-explorer').getByText(name, { exact: true }).first().dblclick()
+      const component = page.frameLocator('#nano-sandbox-layer iframe:visible').last().locator(tag)
+      if (name === 'book') await component.getByRole('searchbox').waitFor()
+      else await component.getByText(name === 'graph' ? 'No contacts shared yet.' : 'Waiting for a checkpoint').waitFor()
+    }
     expect(errors).toEqual([])
   } finally { await browser.close(); site.stop(true); host.stop(true) }
 }, 60_000)
