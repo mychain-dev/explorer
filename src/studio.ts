@@ -1,3 +1,4 @@
+import { markWalletAction } from './wallets'
 import { evmChainId } from '@mychain/protocol'
 import { ensureIdentity, openIdentity } from '@mychain/sdk/identity'
 import { service } from '@mychain/sdk/service'
@@ -98,6 +99,8 @@ export function studio(container: HTMLElement, base: string, selected: string) {
     el('directory').textContent = user ? `Owner ${user.owner} · ${user.profile || 'Profile not linked'}` : 'Available'
     el('setup').hidden = !!user?.profile
     el('setup').textContent = user ? 'Resume setup' : 'Claim & set up'
+    markWalletAction(el('setup'))
+    markWalletAction(el('openProfile'))
     el('openProfile').hidden = !user?.profile.startsWith(`mychain:profile:v1:${id}:`)
     status.textContent = !user?.profile ? 'Setup needs deployment permission and a Directory claim.' :
       el('openProfile').hidden ? 'Not a Studio profile on this chain.' : ''

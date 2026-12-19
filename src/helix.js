@@ -1,5 +1,4 @@
 // WebGL meshes and interactive camera adapted from the supplied block helix.
-const $ = (id) => { const el = document.getElementById(id); if (!el) throw new Error('bug: missing element #' + id); return el; };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 /* ----- canvas sizing ----- */
 function fit(canvas) {
@@ -97,6 +96,8 @@ const FS = 'precision mediump float; varying vec3 vN; varying vec3 vW; uniform v
   ' else { float band = d > 0.66 ? 1.0 : d > 0.25 ? 0.72 : 0.48; float rim = smoothstep(0.62, 0.8, 1.0 - max(dot(N, V), 0.0)); col = uC * band * (1.0 - 0.45 * rim) + uC * uGlow; }' +
   ' float f = clamp((length(vW - uCam) - uFogStart) / uFogRange, 0.0, 0.92); gl_FragColor = vec4(mix(col, uBg, f), 1.0); }';
 export function makeHelix(canvas, select) {
+  const root = canvas.getRootNode()
+  const $ = (id) => { const el = root.getElementById(id); if (!el) throw new Error('bug: missing element #' + id); return el; };
   let state
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }); // transparent, so the theme's page grid shows behind the helix
   if (!gl) return null

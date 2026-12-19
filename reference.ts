@@ -1,5 +1,6 @@
+import { buildProvider } from './build-provider'
 import { join, resolve, sep } from 'node:path'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'))
@@ -23,23 +24,8 @@ if (cmd === 'registry') {
     cpSync(join(dir, 'bun.lock'), 'bun.lock')
     write('package.json', pkg)
   } finally { rmSync(dir, { recursive: true, force: true }) }
-} else if (cmd === 'ready') {
-  assert(!JSON.stringify(pkg).includes('file:') && !JSON.stringify(pkg).includes('workspace:'), 'Run make registry once the MyChain libraries are published')
 } else if (cmd === 'build') {
-  const { app } = await import('./provider')
-  const version = read('node_modules/@pritzlaff/nano-core/package.json').version
-  const bundle = await Bun.build({
-    entrypoints: ['./module.ts'], format: 'esm', target: 'browser', minify: true,
-    external: ['@pritzlaff/nano-core', 'typebox', 'typebox/*'],
-    footer: 'export const built = ' + JSON.stringify({ '@pritzlaff/nano-core': version }),
-  })
-  if (!bundle.success || bundle.outputs.length !== 1) throw new AggregateError(bundle.logs, 'Expected one Nano provider')
-  const deployment = { ...app.deployment, modules: { [pkg.nanoModule]: './module.js' } }
-  for (const dir of ['dist', 'component']) {
-    mkdirSync(dir, { recursive: true })
-    write(join(dir, 'nano.json'), deployment)
-    await Bun.write(join(dir, 'module.js'), bundle.outputs[0]!)
-  }
+  const version = await buildProvider(import.meta.dir, pkg.nanoModule, ['dist', 'component'])
   write('component/package.json', {
     name: pkg.name, version: pkg.version, description: pkg.description, type: 'module',
     repository: pkg.repository, homepage: pkg.homepage,

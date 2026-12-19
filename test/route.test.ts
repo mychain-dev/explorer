@@ -21,9 +21,10 @@ test('an exact block link round trips with the nested wallet fragment and all co
   expect(parse(link({ ...route, ...pin(null) })).hash).toBeUndefined()
 })
 
-test('relative folder URLs resolve on the listener; malformed links never fall back to the demo', () => {
+test('relative folder URLs resolve on the listener; malformed links fail closed', () => {
   expect(sourceUri('/chains/game', origin)).toBe(`${origin}/chains/game`)
-  expect(parse('').chain).toBe('demo')
+  expect(parse('').chain).toBe('')
+  expect(() => sourceUri('demo', origin)).toThrow()
   expect(parse('?view=unknown').view).toBe('helix')
   expect(parse('?view=apis').view).toBe('apis')
   expect(parse('?view=studio').view).toBe('studio')

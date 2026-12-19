@@ -1,17 +1,29 @@
+import { defaultWallet, preferredWallet, loadDirectory, markWalletAction } from './wallets'
 import { newKey } from '@mychain/signer'
 import { snapshot, type Snapshot } from './history'
 import { link, parse, pin, sourceUri, type Route } from './route'
-import { checkPoint, ChooseChain, connect } from './source'
+import { checkPoint, ChooseChain, connect, chooseWalletChain } from './source'
 import { byId, views } from './views'
 import { apisDocsHref, apisOpenApiHref } from './apis'
 import { apisPanel, contractTables, text, type ContractData } from './contracts'
 import { studio } from './studio'
 
 const uri = byId<HTMLInputElement>('uri')
-// The folder listener embeds the explorer but doesn't serve Learn.
-const example = byId<HTMLAnchorElement>('example')
-if (new URLSearchParams(location.search).get('chain')?.startsWith('/chains/'))
-  example.href = `https://mychain.dev${example.pathname}`
+const wallet = byId<HTMLSelectElement>('wallet')
+const directory = new URLSearchParams(location.search).get('wallets') || (location.hostname === 'mychain.dev' ? '/wallets.json' : '')
+const preferred = preferredWallet(location.hostname)
+wallet.add(new Option(defaultWallet.name, defaultWallet.origin))
+if (preferred !== defaultWallet.origin) wallet.add(new Option('Local wallet', preferred, true, true))
+if (directory) void loadDirectory(directory).then(items => {
+  for (const item of items) if (![...wallet.options].some(o => o.value === item.origin))
+    wallet.add(new Option(item.name + ' · ' + item.origin, item.origin))
+}).catch(() => { notice.hidden = false; notice.textContent = 'Could not load wallet directory.' })
+function updateWalletAction() {
+  const chain = uri.value.trim()
+  wallet.hidden = !!chain
+  markWalletAction(byId('connect'), !chain || !!URL.parse(chain)?.hash)
+}
+uri.oninput = updateWalletAction
 const jump = byId<HTMLInputElement>('jump')
 const notice = byId('notice')
 const draw = views(select)
@@ -25,7 +37,7 @@ let reader: { uri: string; key: ReturnType<typeof newKey> } | undefined
 let last: Snapshot | undefined
 let tables: ReturnType<typeof contractTables> | undefined
 let data: ContractData | undefined
-let timer: ReturnType<typeof setTimeout> | undefined
+let pending: AbortController | undefined
 let unsubscribe: (() => void) | undefined
 let generation = 0
 let closeStudio: (() => void) | undefined
@@ -47,6 +59,8 @@ function paint(arrived?: number) {
   byId('layout').textContent = route.layout === 'split' ? 'Full' : 'Split'
   byId('pause').textContent = route.follow ? 'Pause' : 'Follow'
   byId('latest').hidden = !route.block
+  byId<HTMLButtonElement>('pause').disabled = !source
+  jump.disabled = byId<HTMLButtonElement>('go').disabled = !source
   byId('head').textContent = last ? `Head #${last.head.number}` : ''
   byId('copy').textContent = 'Copy block link'
   draw(route, last?.blocks ?? [], last?.head.number ?? 0, arrived, data)
@@ -54,7 +68,8 @@ function paint(arrived?: number) {
 
 function stop() {
   generation++
-  clearTimeout(timer)
+  pending?.abort()
+  pending = undefined
   unsubscribe?.()
   unsubscribe = undefined
 }
@@ -126,7 +141,8 @@ function follow(ticket: number, current: NonNullable<typeof source>) {
 
 async function read(ticket: number, tick = false) {
   try {
-    const next = await snapshot(source, route, last, tick)
+    if (!source) return
+    const next = await snapshot(source, route, last)
     if (generation !== ticket) return
     const advanced = last && next.head.number > last.head.number
     const changed = next.blocks !== last?.blocks
@@ -164,11 +180,10 @@ async function read(ticket: number, tick = false) {
       }
     }
     last = next
-    status(`${route.chain === 'demo' ? 'Demo · ' : ''}${route.follow ? 'Live' : 'Paused'}`,
+    status(route.follow ? 'Live' : 'Paused',
       next.head.number === 0 ? 'Genesis only. No blocks yet.' : '')
     if (!tick || changed) paint(advanced ? next.head.number : undefined)
     else if (advanced) byId('head').textContent = `Head #${next.head.number}`
-    if (route.follow && !source) timer = setTimeout(() => read(ticket, true), 1600)
     if (route.follow && source && !tick) follow(ticket, source)
   } catch (e) { if (generation === ticket) failed(e) }
 }
@@ -176,10 +191,11 @@ async function read(ticket: number, tick = false) {
 async function open(next: Route, gesture: boolean) {
   disconnect()
   const ticket = generation
-  if (next.chain !== route.chain || next.view === 'studio') last = undefined
+  if (!next.chain || next.chain !== route.chain || next.view === 'studio') last = undefined
   data = undefined
   route = next
   uri.value = route.chain
+  updateWalletAction()
   jump.value = ''
   paint()
   try {
@@ -193,7 +209,17 @@ async function open(next: Route, gesture: boolean) {
       else closeStudio = studio(panel, target[1], target[2])
       return
     }
-    if (chain !== 'demo') {
+    let connected: Awaited<ReturnType<typeof connect>>
+    if (!chain) {
+      if (!gesture) {
+        status('Disconnected', 'Select Connect to choose a chain in your wallet.')
+        return
+      }
+      status('Connecting', 'Waiting for wallet approval…')
+      pending = new AbortController()
+      connected = await chooseWalletChain(wallet.value, pending.signal)
+      if (ticket === generation) pending = undefined
+    } else {
       const url = new URL(chain)
       if (url.hash && !gesture) {
         status('Wallet', 'Select Connect to request wallet approval. The explorer only reads; the wallet may grant broader access.')
@@ -209,21 +235,22 @@ async function open(next: Route, gesture: boolean) {
       }
       status('Connecting', url.hash ? 'Waiting for wallet approval…' : 'Reading chain…')
       if (!url.hash && url.protocol !== 'tab:') reader ??= { uri: chain, key: newKey() }
-      const connected = await connect(chain, reader?.key)
-      if (ticket !== generation) { connected.close(); return }
-      source = connected
-      if (source.tables) tables = contractTables(source.tables)
-      if (source.uri !== chain) {
-        if (last || route.hash) throw new Error('The returned chain is not the requested source.')
-        if (reader) reader.uri = source.uri
-        route = { ...route, chain: source.uri }
-        history.replaceState(null, '', link(route))
-        uri.value = source.uri
-      }
-      if (last?.head.number) {
-        await checkPoint(connected, last.head)
-        if (ticket !== generation) return
-      }
+      connected = await connect(chain, reader?.key)
+    }
+    if (ticket !== generation) { connected.close(); return }
+    source = connected
+    if (source.tables) tables = contractTables(source.tables)
+    if (source.uri !== chain) {
+      if (last || route.hash) throw new Error('The returned chain is not the requested source.')
+      if (reader) reader.uri = source.uri
+      route = { ...route, chain: source.uri }
+      history.replaceState(null, '', link(route))
+      uri.value = source.uri
+      updateWalletAction()
+    }
+    if (last?.head.number) {
+      await checkPoint(connected, last.head)
+      if (ticket !== generation) return
     }
     await read(ticket)
   } catch (e) { if (ticket === generation) failed(e) }
@@ -238,7 +265,7 @@ function navigate(next: Route, push = true) {
     (route.view === 'apis') !== (next.view === 'apis') ||
     route.contracts.join() !== next.contracts.join()
   route = next
-  if (refresh && (source || route.chain === 'demo')) {
+  if (refresh && source) {
     stop()
     if (next.view === 'contracts') {
       data = { bindings: data?.bindings ?? [], html: '<p>Reading contract state…</p>' }
@@ -249,7 +276,7 @@ function navigate(next: Route, push = true) {
       paint()
     }
     void read(generation)
-  } else if (refresh && !source && !next.block && !next.chain.includes('#')) {
+  } else if (refresh && !source && !pending && !next.block && !next.chain.includes('#')) {
     void open(next, false)
   } else paint()
 }

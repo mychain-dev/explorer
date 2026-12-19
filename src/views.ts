@@ -3,7 +3,7 @@ import { text, type ContractData } from './contracts'
 import { makeHelix } from './helix.js'
 import { drawMap, short } from './maps'
 import type { Route } from './route'
-import { themes } from './themes'
+import { targetColor, themes } from './themes'
 
 export const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const titles = {
@@ -20,7 +20,7 @@ const formatTime = (b: Block) => new Date(b.timestamp * 1000).toLocaleTimeString
 const swatch = (color: string) => `<span class="sw" style="background:${color}"></span>`
 const pre = (v: unknown) => `<pre>${text(JSON.stringify(v, null, 2))}</pre>`
 
-function details(block: Block | undefined, latest: number, demo: boolean) {
+function details(block: Block | undefined, latest: number) {
   const panel = byId('details')
   panel.hidden = !block
   if (!block) { byId('content').replaceChildren(); return }
@@ -39,24 +39,8 @@ function details(block: Block | undefined, latest: number, demo: boolean) {
       <dl class="kv mono"><dt>Hash</dt><dd>${text(tx.hash)}</dd><dt>From</dt><dd>${text(tx.from)}</dd>
       <dt>Target</dt><dd>${text(tx.target)}</dd><dt>Action</dt><dd>${text(tx.operation)}</dd></dl>
       ${tx.raw ? `<details><summary>Raw transaction</summary><pre>${text(tx.raw)}</pre></details>` : ''}
-      <details><summary>${demo ? 'Demo event' : 'Receipt'} · ${tx.logs.length} logs</summary>${pre(tx.receipt ?? tx.logs)}</details>
+      <details><summary>Receipt · ${tx.logs.length} logs</summary>${pre(tx.receipt ?? tx.logs)}</details>
     </article>`).join('')
-  if (demo) {
-    const action = block.transactions[0].operation
-    const experiment = document.createElement('details')
-    experiment.innerHTML = `<summary>Experiment · edit a local copy</summary>
-      <label>Action <input></label> <button class="btn">Reset</button><output></output>`
-    const input = experiment.querySelector('input')!
-    const update = () => {
-      experiment.querySelector('output')!.textContent = action === input.value
-        ? 'Matches the simulated event.' : 'Changed copy. The original block and shared link are unchanged.'
-    }
-    input.oninput = update
-    const reset = () => { input.value = action; update() }
-    experiment.querySelector('button')!.onclick = reset
-    reset()
-    byId('content').append(experiment)
-  }
   byId('content').scrollTop = 0
 }
 
@@ -91,7 +75,7 @@ export function views(select: (height: number | null) => void) {
   return (r: Route, history: Block[], latest: number, arrived?: number, tables?: ContractData) => {
     cancelAnimationFrame(frame)
     const blocks = matching(history, r.contracts)
-    byId('timeline').hidden = r.chain === 'demo' || !latest
+    byId('timeline').hidden = !latest
     const cursor = byId<HTMLInputElement>('cursor')
     cursor.max = String(latest || 1)
     cursor.value = String(r.block ?? latest)
@@ -131,13 +115,7 @@ export function views(select: (height: number | null) => void) {
     byId('studio').hidden = view !== 'studio'
     data.hidden = !list
     const groups = activity(blocks)
-    const palette = Object.values(theme.c)
-    function color(target: string) {
-      const index = ['contacts', 'kv-store', 'tasks', 'prefs'].indexOf(target)
-      if (index >= 0) return palette[index]
-      const hash = [...target].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0), 0)
-      return palette[Math.abs(hash) % palette.length]
-    }
+    const color = targetColor(theme)
     const newest = [...blocks].reverse()
     const txs = groups.reduce((sum, g) => sum + g.heights.length, 0)
     byId('contracts').innerHTML = groups.map(g =>
@@ -150,12 +128,8 @@ export function views(select: (height: number | null) => void) {
       ${swatch(tint(b))}#${b.number}<span class="grow">${text(label(b))}</span><span class="muted">${formatTime(b)}</span></button>`).join('')
     byId('stats').innerHTML = [['Blocks', blocks.length], ['Transactions', txs], ['Targets', groups.length]].map(([key, n]) =>
       `<div class="stat"><div class="l">${key}</div><div class="v mono">${n}</div></div>`).join('')
-    if (view === 'apis') data.innerHTML = r.chain === 'demo'
-      ? '<p>The demo has no live HttpApi mounts. Connect a chain that deployed an API under Names.</p>'
-      : (tables as { apisHtml?: string } | undefined)?.apisHtml ?? '<p>Looking for HttpApi names…</p>'
-    else if (view === 'contracts') data.innerHTML = r.chain === 'demo'
-      ? '<p>The demo has simulated transactions. Open the Counter example above for live contract state.</p>'
-      : tables?.html ?? '<p>Waiting for a contract source…</p>'
+    if (view === 'apis') data.innerHTML = (tables as { apisHtml?: string } | undefined)?.apisHtml ?? '<p>Looking for HttpApi names…</p>'
+    else if (view === 'contracts') data.innerHTML = tables?.html ?? '<p>Waiting for a contract source…</p>'
     else if (list) data.innerHTML = records(newest, view === 'stream', color)
     redraw = () => { if (!map.hidden && map.clientHeight) drawMap(map, view === 'city', groups, color, select) }
     redraw()
@@ -167,6 +141,6 @@ export function views(select: (height: number | null) => void) {
       function animate(now: number) { helix!(state, now); frame = requestAnimationFrame(animate) }
       frame = requestAnimationFrame(animate)
     }
-    details(view === 'studio' || view === 'contracts' || view === 'apis' ? undefined : history.find(b => b.number === r.block && (!r.hash || (b.hash === r.hash && b.stateRoot === r.stateRoot))), latest, r.chain === 'demo')
+    details(view === 'studio' || view === 'contracts' || view === 'apis' ? undefined : history.find(b => b.number === r.block && (!r.hash || (b.hash === r.hash && b.stateRoot === r.stateRoot))), latest)
   }
 }

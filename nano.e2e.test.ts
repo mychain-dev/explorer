@@ -32,7 +32,7 @@ test('Actions imports the published view in Nano without forwarding app state', 
     if (!tag) throw Error('Missing expected view')
     if (pod === 'graph') await page.locator('network-tree').getByText('Alice').click()
     if (pod === 'book') await page.locator('mychain-contacts li').first().waitFor()
-    if (pod === 'head') await page.locator('#portLabel', { hasText: 'Demo' }).waitFor()
+    if (pod === 'head') await page.locator('#portLabel', { hasText: 'Disconnected' }).waitFor()
     await page.locator('.nano-actions summary').click()
     const link = page.locator('#open-nano')
     await link.click({ trial: true })

@@ -12,3 +12,11 @@ export const themes = {
     c: { contacts: '#3F7A4A', kv: '#2F5A9A', tasks: '#B4562A', prefs: '#8A3A6E' }, hf: "'Fraunces', Georgia, serif", grid: 'rgba(120,90,60,0.08)',
     hdr: { bg: '#2B211B', tx: '#F4ECE0', mu: '#C9B9A6', ln: '#4A3A30', bg2: '#362A23', sf2: '#3E3129', ac: '#EFE3D0', on: '#2B211B' } }
 };
+
+export function targetColor(theme: typeof themes[keyof typeof themes]) {
+  const palette = Object.values(theme.c)
+  return (target: string) => {
+    const hash = [...target].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0), 0)
+    return palette[Math.abs(hash) % palette.length]!
+  }
+}

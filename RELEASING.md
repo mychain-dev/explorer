@@ -5,13 +5,13 @@ or `make install` for an existing lockfile, then `make dev`. The default port
 is 5173. Set PORT to use a different local port. `make check` tests and
 builds the app, its deployment and its npm package. `make pack` previews
 the public tarball. Run `make e2e` with Chrome installed to load the app
-under a project path and import its provider in a sandbox in Nano 0.6.0.
+under a project path and import its provider in a sandbox in Nano 0.7.1.
 
 ## First push
 
 Run `make registry` after the platform packages at mychainVersion exist on
 npm. This replaces local tarball overrides and regenerates bun.lock. Run
-`make install`, `make check` and `bun reference.ts ready`. Commit the
+`make install`, `make check` and `make ready`. Commit the
 portable manifest, lockfile and app sources. Keep dist and component out
 of Git. The repository and homepage in package.json are the intended
 destinations. Create the repository, push the default branch and select

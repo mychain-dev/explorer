@@ -10,6 +10,7 @@ button:hover:not(:disabled){border-color:var(--ac)}
 .btn,.seg button{min-height:36px;padding:0 11px}
 .source,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 24px;border-bottom:1px solid var(--ln)}
 .source{background:var(--sf);font-size:13px}
+#wallet{max-width:min(100%,280px);color:var(--tx);background:var(--sf)}
 .source .eyebrow{margin:0}
 .source input{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;min-width:0}
 #uri{flex:1 1 270px}

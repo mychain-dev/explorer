@@ -26,6 +26,7 @@ test('a distant pin reads just its 100 blocks, across short pages, trimming the 
   expect(await readWindow(s, 0)).toEqual([])
   expect(await readWindow(s, 500)).toEqual(Array.from({ length: 100 }, (_, i) => block(401 + i)))
   expect(calls).toEqual([400, 431, 462, 493])
+  expect(await readWindow(s, 500, undefined, 25)).toEqual(Array.from({ length: 25 }, (_, i) => block(476 + i)))
   expect(await readWindow(s, 2)).toEqual([block(1), block(2)])
 })
 

@@ -16,10 +16,10 @@ export type Route = {
 
 export function parse(search: string): Route {
   const q = new URLSearchParams(search)
-  const chain = q.get('chain') ?? 'demo'
+  const chain = q.get('chain') ?? ''
   const contracts = [...new Set(q.getAll('contract').map(s => s.toLowerCase()))]
   if (contracts.some(a => !/^0x[\da-f]{40}$/.test(a))) throw new Error('Expected a contract address.')
-  if (!chain.trim()) throw new Error('Enter a chain URI.')
+  if (q.has('chain') && !chain.trim()) throw new Error('Enter a chain URI.')
   const theme = q.get('theme') as Route['theme']
   const block = q.has('block') ? Number(q.get('block')) : undefined
   if (block !== undefined && (!Number.isSafeInteger(block) || block < 1)) throw new Error('Expected a positive block number.')
@@ -36,7 +36,8 @@ export function parse(search: string): Route {
 }
 
 export function link(r: Route) {
-  const q = new URLSearchParams({ chain: r.chain, view: r.view })
+  const q = new URLSearchParams({ view: r.view })
+  if (r.chain) q.set('chain', r.chain)
   for (const address of r.contracts) q.append('contract', address)
   if (r.theme !== 'dark') q.set('theme', r.theme)
   if (r.layout !== 'split') q.set('layout', r.layout)
@@ -53,7 +54,7 @@ export function verifyPin(r: Route, point: Checkpoint) {
 }
 
 export function sourceUri(value: string, origin: string) {
-  if (value === 'demo') return value
+  if (!value) return ''
   if (/^\/chains\/[\w-]{1,64}$/.test(value)) return origin + value
   return sourceUrl(value).href
 }
